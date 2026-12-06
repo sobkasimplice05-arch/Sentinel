@@ -13,9 +13,9 @@
     "evaluate_feedback",
     "self_diagnose_failures"
   ],
-  "cycle_number": 851,
+  "cycle_number": 852,
   "known_failures": [],
-  "last_observation_hash": "e54ee172c1e99b1fe5d8cd4b5a450fbd25d179e209ca106667adb672ec67e4f2",
+  "last_observation_hash": "ccfb6a1c7b73f57b4d5b61b1289bea37ba8776542f8b6e5b0985476fffa535e9",
   "next_actions": [
     "reuse_promoted_policy_next_cycle",
     "measure_source_reliability_again",
@@ -24,11 +24,11 @@
   "rejected_experiments": 31,
   "strategy": {
     "confidence": 0.95,
-    "last_decision_at": "2026-12-06T18:48:51.090398+00:00",
+    "last_decision_at": "2026-12-06T21:12:08.063023+00:00",
     "last_outcome": "PROMOTED",
     "name": "evidence_driven_adaptation"
   },
-  "successful_experiments": 574,
-  "total_plans": 851,
+  "successful_experiments": 575,
+  "total_plans": 852,
   "version": 1
 }
