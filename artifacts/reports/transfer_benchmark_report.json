@@ -13,6 +13,16 @@
   },
   "passed": 3,
   "total": 3,
-  "score": 1.0,
+  "score": 0.79133,
+  "score_components": {
+    "test_success_rate": 1.0,
+    "code_coverage_rate": 0.83237,
+    "capability_bonus": 0.0,
+    "test_metrics": {
+      "passed": 0,
+      "failed": 0,
+      "returncode": 0
+    }
+  },
   "transfer_verified": true
 }

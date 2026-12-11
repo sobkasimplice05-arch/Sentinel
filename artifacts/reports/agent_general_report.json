@@ -1,6 +1,6 @@
 {
   "mode": "EXPERIMENTAL_GENERAL_AGENT",
-  "cycle_number": 1390,
+  "cycle_number": 1391,
   "objective": {
     "id": 1,
     "title": "improve_observation_and_transfer",
@@ -41,9 +41,9 @@
     }
   ],
   "episode": {
-    "created_at": "2026-12-11T01:03:50.479567+00:00",
+    "created_at": "2026-12-11T14:07:25.247768+00:00",
     "objective_id": 1,
-    "observation_hash": "ccfb6a1c7b73f57b4d5b61b1289bea37ba8776542f8b6e5b0985476fffa535e9",
+    "observation_hash": "0095dd7eb4cae7ce8792350b941d5899425e2857235537ed5f14a2cb99b0b242",
     "plan": [
       {
         "step": 1,
@@ -76,9 +76,9 @@
         "status": "READY"
       }
     ],
-    "action": "REJECTED",
+    "action": "PROVIDER_ERROR",
     "outcome": "PROMOTED",
-    "score": 0.789519,
+    "score": 0.889519,
     "transfer_status": "VERIFIED"
   },
   "skill_learning": {
@@ -96,17 +96,21 @@
       "updated_at": "2026-08-27T13:09:11.534688+00:00"
     },
     "diagnostic": {
-      "attempt_count": 1,
+      "attempt_count": 3,
       "provider_sequence": [
-        "CLOUDFLARE"
+        "PROVIDER_ERROR:JSONDecodeError",
+        "PROVIDER_ERROR:JSONDecodeError",
+        "PROVIDER_ERROR:JSONDecodeError"
       ],
       "recommended_actions": [
-        "response_received_validate_structure"
+        "record_unknown_provider_state",
+        "record_unknown_provider_state",
+        "record_unknown_provider_state"
       ],
       "fallback_observed": false,
       "contract_retry_count": 0,
       "http_400_observed": false,
-      "diagnostic_score": 1.0
+      "diagnostic_score": 0.8
     }
   },
   "capability_profile": {
