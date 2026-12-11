@@ -5,13 +5,14 @@ echo "Start: $(date)"
 echo ""
 
 cd /workspaces/Sentinel
+mkdir -p artifacts/logs
 
 # Ensure Ollama 1.5B
 echo "📦 Pulling Ollama 1.5B model..."
 ollama pull qwen2.5:1.5b
 
 echo "🔄 Starting Ollama service..."
-nohup ollama serve > ollama_singularity.log 2>&1 &
+nohup ollama serve > artifacts/logs/ollama_singularity.log 2>&1 &
 sleep 2
 
 # Activate venv

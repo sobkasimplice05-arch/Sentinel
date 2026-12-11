@@ -12,15 +12,16 @@ from typing import Any
 
 import requests
 
+from artifact_paths import REPORTS_DIR, report_path
 from evolution_lab import EvolutionLab
 
 ROOT = Path(__file__).resolve().parent
-REPORT_JSON = ROOT / "daily_metrics_report.json"
-REPORT_MD = ROOT / "daily_metrics_report.md"
+REPORT_JSON = report_path("daily_metrics_report.json")
+REPORT_MD = report_path("daily_metrics_report.md")
 
 
 def load_json(name: str) -> dict[str, Any]:
-    path = ROOT / name
+    path = REPORTS_DIR / name
     if not path.exists():
         return {}
     try:

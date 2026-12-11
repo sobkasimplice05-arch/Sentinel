@@ -44,5 +44,5 @@ jobs:
           name: sentinel-daily-report-${{ github.run_id }}
           if-no-files-found: ignore
           path: |
-            daily_metrics_report.json
-            daily_metrics_report.md
+            artifacts/reports/daily_metrics_report.json
+            artifacts/reports/daily_metrics_report.md

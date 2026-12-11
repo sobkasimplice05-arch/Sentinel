@@ -72,15 +72,15 @@ jobs:
           name: sentinel-feedback-${{ github.run_id }}
           if-no-files-found: ignore
           path: |
-            feedback_report.json
-            sentinel_learning_state.json
-            sentinel_autonomy_report.json
-            sentinel_autonomy_state.json
-            agent_general_report.json
-            agent_general_state.json
-            self_modification_report.json
-            provider_learning_report.json
-            source_evolution_report.json
-            transfer_benchmark_report.json
-            evolution_lab_report.json
+            artifacts/reports/feedback_report.json
+            artifacts/reports/sentinel_learning_state.json
+            artifacts/reports/sentinel_autonomy_report.json
+            artifacts/reports/sentinel_autonomy_state.json
+            artifacts/reports/agent_general_report.json
+            artifacts/reports/agent_general_state.json
+            artifacts/reports/self_modification_report.json
+            artifacts/reports/provider_learning_report.json
+            artifacts/reports/source_evolution_report.json
+            artifacts/reports/transfer_benchmark_report.json
+            artifacts/reports/evolution_lab_report.json
             sentinel_memory.db

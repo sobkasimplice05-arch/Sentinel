@@ -16,6 +16,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from artifact_paths import report_path
+
 
 DEFAULT_STATE: dict[str, Any] = {
     "version": 1,
@@ -42,8 +44,8 @@ class GeneralAgentKernel:
 
     def __init__(
         self,
-        state_filename: str | Path = "agent_general_state.json",
-        report_filename: str | Path = "agent_general_report.json",
+        state_filename: str | Path = report_path("agent_general_state.json"),
+        report_filename: str | Path = report_path("agent_general_report.json"),
         db_filename: str | Path = "sentinel_memory.db",
     ) -> None:
         self.state_filename = Path(state_filename)

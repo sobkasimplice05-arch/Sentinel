@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import json
 
+from artifact_paths import report_path
 from src.core.sentinel_real_learner import SentinelRealLearner
 
 
@@ -11,7 +12,7 @@ async def main() -> int:
     try:
         learner = SentinelRealLearner()
         discoveries = await learner.autonomous_real_learning()
-        with open("sentinel_web_discoveries.json", "w", encoding="utf-8") as handle:
+        with report_path("sentinel_web_discoveries.json").open("w", encoding="utf-8") as handle:
             json.dump(discoveries, handle, indent=2, ensure_ascii=False)
         print("\nDécouvertes sauvegardées.")
         return 0

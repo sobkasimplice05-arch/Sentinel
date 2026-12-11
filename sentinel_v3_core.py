@@ -6,6 +6,7 @@ from typing import Any
 
 from loguru import logger
 
+from artifact_paths import report_path
 from agent_general_kernel import GeneralAgentKernel
 from ai_matrix import AIMatrix
 from autonomy_kernel import AutonomyKernel
@@ -51,25 +52,25 @@ class SentinelV3Core:
         evolution_candidate_branch: str = "",
     ) -> bool:
         """Persiste les preuves et les patches approuvés; aucun force-push."""
-        tracked_files = ["self_modification_provider_cooldown.json"]
+        tracked_files = ["artifacts/reports/self_modification_provider_cooldown.json"]
         if include_runtime_state:
             tracked_files = [
                 "sentinel_memory.db",
                 "src/core/circular_memory.json",
-                "sentinel_real_web_discoveries.json",
-                "sentinel_learning_state.json",
-                "feedback_report.json",
-                "sentinel_autonomy_state.json",
-                "sentinel_autonomy_report.json",
-                "agent_general_state.json",
-                "agent_general_report.json",
-                "transfer_benchmark_report.json",
-                "evolution_lab_report.json",
-                "provider_learning_report.json",
+                "artifacts/reports/sentinel_real_web_discoveries.json",
+                "artifacts/reports/sentinel_learning_state.json",
+                "artifacts/reports/feedback_report.json",
+                "artifacts/reports/sentinel_autonomy_state.json",
+                "artifacts/reports/sentinel_autonomy_report.json",
+                "artifacts/reports/agent_general_state.json",
+                "artifacts/reports/agent_general_report.json",
+                "artifacts/reports/transfer_benchmark_report.json",
+                "artifacts/reports/evolution_lab_report.json",
+                "artifacts/reports/provider_learning_report.json",
                 *tracked_files,
             ]
         if include_self_modification_report:
-            tracked_files.append("self_modification_report.json")
+            tracked_files.append("artifacts/reports/self_modification_report.json")
         if include_self_modification_code:
             tracked_files.extend(
                 [
@@ -79,7 +80,7 @@ class SentinelV3Core:
                 ]
             )
         if include_source_evolution_report:
-            tracked_files.append("source_evolution_report.json")
+            tracked_files.append("artifacts/reports/source_evolution_report.json")
         if include_source_evolution_code:
             tracked_files.append("provider_diagnostics.py")
         try:
@@ -267,7 +268,7 @@ class SentinelV3Core:
             provider_learning["transfer"] = provider_transfer
             provider_learning["new_learning"] = provider_learning_new
             provider_learning["status"] = provider_transfer["decision"]
-            with open("provider_learning_report.json", "w", encoding="utf-8") as handle:
+            with report_path("provider_learning_report.json").open("w", encoding="utf-8") as handle:
                 import json
                 json.dump(provider_learning, handle, ensure_ascii=False, indent=2)
                 handle.write("\n")

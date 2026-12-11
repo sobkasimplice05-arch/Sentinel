@@ -16,6 +16,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping, Literal
 
+from artifact_paths import report_path
+
 DEFAULT_STATE: dict[str, Any] = {
     "version": 1,
     "autonomy_mode": "MAXIMUM_CONTROLLED",
@@ -55,8 +57,8 @@ class AutonomyKernel:
 
     def __init__(
         self,
-        state_filename: str | Path = "sentinel_autonomy_state.json",
-        report_filename: str | Path = "sentinel_autonomy_report.json",
+        state_filename: str | Path = report_path("sentinel_autonomy_state.json"),
+        report_filename: str | Path = report_path("sentinel_autonomy_report.json"),
         db_filename: str | Path = "sentinel_memory.db",
     ) -> None:
         self.state_filename = Path(state_filename)

@@ -3,7 +3,9 @@ import json, os
 from pathlib import Path
 from loguru import logger
 
-STATE_FILE = "sentinel_evolution_state.json"
+from artifact_paths import report_path
+
+STATE_FILE = report_path("sentinel_evolution_state.json")
 
 class Mahoraga:
     def __init__(self):

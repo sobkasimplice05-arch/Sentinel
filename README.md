@@ -1,77 +1,100 @@
-# 🛡️ Sentinel v3.0 — L'Orchestrateur d'IA Autonome Multi-LLM
+# Sentinel v3.0
 
-**Sentinel v3.0** est une infrastructure de gouvernance et d'orchestration d'IA totalement décentralisée, résiliente et auto-évolutive. Inspiré du protocole de sécurité d'Elliot, ce système est conçu pour s'auto-évaluer, se nettoyer et se protéger contre les pannes ou les injections de code en temps réel toutes les 15 minutes.
+[![Sentinel CI](https://github.com/sobkasimplice05-arch/Sentinel/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/sobkasimplice05-arch/Sentinel/actions/workflows/tests.yml)
 
-Contrairement aux systèmes rigides, Sentinel v3.0 utilise une architecture en microservices autonomes pilotée par une matrice d'IA.
+Sentinel is a Python-based autonomous AI orchestration system designed for controlled self-evaluation, learning, feedback, and source evolution. It combines a multi-model routing layer with persistent memory, measurable experiments, and guarded promotion of changes.
 
----
+## What Sentinel Demonstrates
 
-## ⚡ Architecture Visuelle des Microservices v3.0
+- **Autonomous orchestration:** observation, planning, execution, feedback, and persistence.
+- **Controlled evolution:** candidates are compiled, tested, benchmarked, and promoted only when validation succeeds.
+- **Persistent memory:** SQLite stores learning history and state across cycles.
+- **Provider resilience:** multiple model providers, cooldowns, diagnostics, retries, and fallback behavior.
+- **Auditability:** each cycle produces structured reports and an evidence trail.
+- **Operational automation:** scheduled GitHub Actions run validation and evolution cycles.
 
-Chaque composant de Sentinel fonctionne désormais comme un organe indépendant connecté au système nerveux central :
+## Architecture
 
 ```text
-       [ Flux Cyber Réeel : GitHub & ArXiv ]
-                        │
-                        ▼ (Cycle 15 min)
-   1. 📡 DATA COLLECTOR (Désinfection anti-injection)
-                        │
-                        ▼
-   2. 🧠 LEARNING ENGINE (Détection des patterns)
-                        │
-                        ▼
-   3. 🤖 AI MATRIX (Matrice décisionnelle Qwen 2.5 1.5B)
-                        │
-                        ▼
-   4. 🛡️ EVOLUTION GUARD (Validation Pytest & Auto-Guérison Rollback)
-                        │
-                        ▼
-   5. 🗄️ MEMORY MANAGER (Base de données relationnelle SQL ACID)
-                        │
-                        ▼
-       [ 📢 NOTIFIER : Alertes locales et distantes ]
-                        │
-                        ▼
-       [ 🧼 JANITOR : Nettoyage automatique H24 ]
+External sources
+      |
+      v
+Data Collector -> Learning Engine -> AI Matrix
+      |                 |               |
+      +-----------------+---------------+
+                        |
+                        v
+        Feedback + Autonomy Kernels
+                        |
+                        v
+       Evolution Lab + Transfer Benchmark
+                        |
+                        v
+      Guarded Self-Modification / Source Evolution
+                        |
+                        v
+   SQLite Memory + Structured Reports
 ```
 
----
+Core modules include:
 
-## ✨ Super-Pouvoirs de la Version 3.0
+- `sentinel_v3_core.py`: cycle orchestrator.
+- `agent_general_kernel.py`: persistent objective and capability loop.
+- `autonomy_kernel.py`: controlled strategy and next-action planning.
+- `feedback_learning.py`: baseline comparison and policy adaptation.
+- `evolution_lab.py`: experiment recording and promotion invariants.
+- `self_modification.py`: constrained source patch generation and validation.
+- `source_evolution_curriculum.py`: deterministic capability evolution.
+- `provider_diagnostics.py`: provider failure classification and recovery.
+- `transfer_benchmark.py`: measurable transfer validation.
+- `memory_manager.py`: transactional SQLite persistence.
 
-- **🧬 Auto-Évolution Autonome Rapide :** Le cœur distribué s'exécute toutes les 15 minutes via GitHub Actions pour analyser le web cyber et faire muter ses connaissances.
-- **🛡️ Auto-Guérison Intégrée (Rollback) :** Si une modification de code casse les tests unitaires, `EvolutionGuard` intercepte l'erreur et déclenche une annulation instantanée (`git reset --hard`) pour revenir à l'état stable précédent.
-- **🗄️ Mémoire Blindée (SQL Relationnel) :** Abandon des fichiers JSON fragiles au profit d'un moteur SQLite transactionnel conforme aux normes de sécurité ACID.
-- **🧴 Protection Cyber Renforcée :** Désinfection automatique par expressions régulières de toutes les données du réseau pour bloquer les tentatives d'injection de scripts.
-- **🧼 Concierge Automatique (Janitor) :** Nettoyage quotidien automatique des fichiers de sauvegarde obsolètes (`.bak`) pour préserver l'espace de stockage.
+## Test and Validation Architecture
 
----
+The repository uses a layered validation strategy:
 
-## 🛠️ Composition Technique du Dépôt
+1. **Syntax validation:** `python -m py_compile` checks the orchestration and evolution modules.
+2. **Unit and integration tests:** `pytest` exercises the kernels, routing, quality gates, memory, and complete system.
+3. **Full non-regression suite:** scheduled workflows run the complete test suite before an evolution cycle.
+4. **Measurable promotion:** generated code must produce a non-empty diff, pass validation, and improve its baseline score.
+5. **Artifact publication:** GitHub Actions uploads cycle reports and state evidence for auditability.
 
-Le système s'articule autour de modules hautement spécialisés :
-- `sentinel_v3_core.py` : Le chef d'orchestre central de l'infrastructure.
-- `memory_manager.py` : Le gestionnaire de la base de données SQL relationnelle.
-- `data_collector.py` : Le capteur cyber doté d'un filtre de nettoyage.
-- `learning_engine.py` : Le moteur d'analyse des patterns cyber.
-- `ai_matrix.py` : Le cerveau de routage multi-LLM (Qwen / Heuristique locale).
-- `evolution_guard.py` : Le bouclier d'intégrité logicielle et de rollback.
-- `notifier.py` : Le central d'alertes de mutations.
-- `sentinel_janitor.py` : Le robot d'entretien et de purge.
-- `dependency_guardian.py` : L'installateur dynamique de dépendances d'urgence.
+The CI workflow runs on pushes and pull requests to `main`. The 15-minute and hourly evolution workflows also run the compile checks and full test suite before executing a learning cycle.
 
----
+## Generated Artifacts
 
-## 🚀 Démarrage Rapide
+Runtime reports and logs are organized under:
 
-### Prérequis
+```text
+artifacts/
+  reports/   # JSON state, reports, and daily summaries
+  logs/      # runtime and service logs
+```
+
+Generated artifact files are ignored by Git while the existing tracked evidence remains available for review.
+
+## Local Setup
+
+Requirements:
+
 - Python 3.12+
-- Dépendances logicielles : `requests`, `loguru`, `pytest`
+- `requests`
+- `loguru`
+- `pytest`
 
-### Lancement du cycle manuellement
-Pour simuler un cycle complet d'évolution en local et tester l'alignement des microservices, exécutez :
+```bash
+python -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+pytest -q
+```
+
+Run a complete evolution cycle locally:
+
 ```bash
 python sentinel_v3_core.py
 ```
 
-*"Une IA conçue pour résister, s'adapter et évoluer sans jamais s'effondrer."* 🛡️
+## Repository Status
+
+The `main` branch is continuously validated by GitHub Actions. The badge above reflects the current status of the `tests.yml` workflow.

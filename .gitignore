@@ -5,3 +5,8 @@ __pycache__/
 logs/
 cache/
 .env
+
+# Generated runtime artifacts
+artifacts/logs/*.log
+artifacts/reports/*.json
+artifacts/reports/*.md

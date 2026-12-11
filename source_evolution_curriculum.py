@@ -16,6 +16,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Sequence
 
+from artifact_paths import report_path
+
 
 TASK_NAME = "compact_http_413_recovery"
 TARGET_FILE = "provider_diagnostics.py"
@@ -54,7 +56,7 @@ def _candidate_content(source: str) -> str | None:
 
 def run_source_evolution_curriculum(
     root: str | Path = ".",
-    report_filename: str | Path = "source_evolution_report.json",
+    report_filename: str | Path = report_path("source_evolution_report.json"),
 ) -> dict[str, Any]:
     root_path = Path(root).resolve()
     target = root_path / TARGET_FILE

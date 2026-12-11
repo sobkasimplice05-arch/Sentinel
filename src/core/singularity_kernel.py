@@ -4,6 +4,8 @@ import json
 from datetime import datetime
 from loguru import logger
 
+from artifact_paths import report_path
+
 class SingularityKernel:
     def __init__(self):
         self.version = "2.0-SINGULARITY"
@@ -77,6 +79,6 @@ class SingularityKernel:
             "evolution_trace": self.evolution_trace,
             "mutation_log": self.mutation_log
         }
-        with open("singularity_report.json", "w") as f:
+        with report_path("singularity_report.json").open("w", encoding="utf-8") as f:
             json.dump(report, f, indent=2)
         logger.info("📊 Evolution report saved")

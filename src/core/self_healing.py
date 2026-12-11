@@ -8,6 +8,8 @@ import time
 from datetime import datetime
 from loguru import logger
 
+from artifact_paths import report_path
+
 class SelfHealing:
     def __init__(self):
         self.error_history = []
@@ -28,7 +30,7 @@ class SelfHealing:
         logger.info("⏱️ Fixing API timeout...")
         try:
             config = {"groq": 180, "huggingface": 180, "replicate": 180}
-            with open("api_timeout_config.json", "w") as f:
+            with report_path("api_timeout_config.json").open("w", encoding="utf-8") as f:
                 json.dump(config, f)
             logger.info("✅ Timeout increased")
             return True
@@ -69,7 +71,7 @@ class SelfHealing:
         }
         self.solutions_applied.append(solution)
         try:
-            with open("self_healing_log.json", "a") as f:
+            with report_path("self_healing_log.json").open("a", encoding="utf-8") as f:
                 f.write(json.dumps(solution) + "\n")
         except:
             pass

@@ -20,6 +20,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from artifact_paths import report_path
+
 
 class EvolutionLab:
     """Enregistre, vérifie et conserve les preuves d'une expérience d'évolution."""
@@ -39,7 +41,7 @@ class EvolutionLab:
     def __init__(
         self,
         db_filename: str | Path = "sentinel_memory.db",
-        report_filename: str | Path = "evolution_lab_report.json",
+        report_filename: str | Path = report_path("evolution_lab_report.json"),
         repo_dir: str | Path = ".",
     ) -> None:
         self.db_filename = Path(db_filename)

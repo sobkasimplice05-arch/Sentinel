@@ -12,6 +12,7 @@ from contextlib import chdir
 from pathlib import Path
 from typing import Any
 
+from artifact_paths import report_path
 from feedback_learning import AdaptiveFeedback
 from learning_engine import LearningEngine
 from provider_diagnostics import classify_provider_status
@@ -24,7 +25,7 @@ CASES = (
 )
 
 
-def run_transfer_benchmark(output_path: str | Path = "transfer_benchmark_report.json") -> dict[str, Any]:
+def run_transfer_benchmark(output_path: str | Path = report_path("transfer_benchmark_report.json")) -> dict[str, Any]:
     with tempfile.TemporaryDirectory(prefix="sentinel-transfer-") as directory:
         with chdir(directory):
             engine = LearningEngine()

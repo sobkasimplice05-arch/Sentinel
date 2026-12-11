@@ -15,6 +15,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping
 
+from artifact_paths import report_path
+
 
 DEFAULT_POLICY: dict[str, Any] = {
     "version": 1,
@@ -41,8 +43,8 @@ class AdaptiveFeedback:
     def __init__(
         self,
         db_filename: str | Path = "sentinel_memory.db",
-        state_filename: str | Path = "sentinel_learning_state.json",
-        report_filename: str | Path = "feedback_report.json",
+        state_filename: str | Path = report_path("sentinel_learning_state.json"),
+        report_filename: str | Path = report_path("feedback_report.json"),
     ) -> None:
         self.db_filename = Path(db_filename)
         self.state_filename = Path(state_filename)

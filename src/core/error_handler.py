@@ -5,10 +5,12 @@ import json
 from datetime import datetime
 from loguru import logger
 
+from artifact_paths import report_path
+
 class ErrorTracker:
     def __init__(self):
         self.errors = []
-        self.error_log = "error_tracking.json"
+        self.error_log = report_path("error_tracking.json")
     
     def log_error(self, cycle_num, error_type, error_msg, timestamp=None):
         """Log une erreur avec détails"""

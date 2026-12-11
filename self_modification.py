@@ -22,6 +22,8 @@ from typing import Any
 
 import requests
 
+from artifact_paths import report_path
+
 
 @dataclass(frozen=True)
 class PatchProposal:
@@ -44,11 +46,20 @@ class SelfModificationEngine:
     def __init__(
         self,
         root: str | Path = ".",
-        report_filename: str | Path = "self_modification_report.json",
+        report_filename: str | Path | None = None,
         allowed_files: set[str] | frozenset[str] | None = None,
     ) -> None:
         self.root = Path(root).resolve()
-        self.report_filename = self.root / report_filename
+        default_report = (
+            report_path("self_modification_report.json")
+            if self.root == Path(".").resolve()
+            else self.root / "self_modification_report.json"
+        )
+        self.report_filename = (
+            default_report
+            if report_filename is None
+            else self.root / report_filename
+        )
         self.allowed_files = frozenset(allowed_files or self.DEFAULT_ALLOWED_FILES)
         self.max_file_bytes = 120_000
         self.max_changed_files = 2
@@ -56,7 +67,11 @@ class SelfModificationEngine:
         self.default_output_tokens = int(os.getenv("SELF_MODIFICATION_MAX_OUTPUT_TOKENS", "4096"))
         self.retry_output_tokens = (self.default_output_tokens, max(2048, self.default_output_tokens // 2), 1024)
         self.max_targets_per_cycle = max(1, int(os.getenv("SELF_MODIFICATION_MAX_TARGETS_PER_CYCLE", "1")))
-        self.cooldown_filename = self.root / "self_modification_provider_cooldown.json"
+        self.cooldown_filename = (
+            report_path("self_modification_provider_cooldown.json")
+            if self.root == Path(".").resolve()
+            else self.root / "self_modification_provider_cooldown.json"
+        )
         self.cooldown_seconds = max(60, int(os.getenv("SELF_MODIFICATION_COOLDOWN_SECONDS", "1800")))
         self._last_provider_diagnostic: dict[str, Any] = {}
 
