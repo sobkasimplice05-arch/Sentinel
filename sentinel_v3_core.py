@@ -65,6 +65,7 @@ class SentinelV3Core:
                 "artifacts/reports/transfer_benchmark_report.json",
                 "artifacts/reports/evolution_lab_report.json",
                 "artifacts/reports/provider_learning_report.json",
+                "artifacts/proposals",
                 *tracked_files,
             ]
         if include_self_modification_report:

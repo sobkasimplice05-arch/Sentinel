@@ -71,6 +71,8 @@ jobs:
           OLLAMA_BASE_URL: ${{ secrets.OLLAMA_BASE_URL }}
           OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL || 'qwen2.5-coder:7b' }}
           SENTINEL_DISCORD_WEBHOOK: ${{ secrets.SENTINEL_DISCORD_WEBHOOK }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          WEBTOON: ${{ secrets.WEBTOON }}
         run: python sentinel_v3_core.py
 
       - name: 📊 Publication des preuves du cycle
@@ -91,4 +93,5 @@ jobs:
             artifacts/reports/source_evolution_report.json
             artifacts/reports/transfer_benchmark_report.json
             artifacts/reports/evolution_lab_report.json
+            artifacts/proposals/
             sentinel_memory.db
