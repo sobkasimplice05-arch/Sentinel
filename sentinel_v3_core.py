@@ -11,7 +11,6 @@ from agent_general_kernel import GeneralAgentKernel
 from ai_matrix import AIMatrix
 from autonomy_kernel import AutonomyKernel
 from data_collector import DataCollector
-from evolution_guard import EvolutionGuard
 from evolution_lab import EvolutionLab
 from feedback_learning import AdaptiveFeedback
 from learning_engine import LearningEngine
@@ -38,7 +37,6 @@ class SentinelV3Core:
         self.self_modifier = SelfModificationEngine()
         self.notifier = SentinelNotifier()
         self.ai = AIMatrix()
-        self.guard = EvolutionGuard()
         self.evolution_lab = EvolutionLab(repo_dir=".")
         self.janitor = SentinelJanitor()
 
@@ -77,6 +75,7 @@ class SentinelV3Core:
                     "learning_engine.py",
                     "feedback_learning.py",
                     "autonomy_kernel.py",
+                    "data_collector.py",
                 ]
             )
         if include_source_evolution_report:

@@ -6,6 +6,11 @@ logs/
 cache/
 .env
 
+# Local recovery files
+RECOVERY_REPORT.md
+evidence/
+monitor_sentinel.sh
+
 # Generated runtime artifacts
 artifacts/logs/*.log
 artifacts/reports/*.json

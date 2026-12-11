@@ -1,4 +1,5 @@
 import json
+import sqlite3
 
 from autonomy_kernel import AutonomyKernel
 
@@ -136,3 +137,39 @@ def test_repeated_no_change_does_not_require_commit(tmp_path, monkeypatch):
     assert first["should_persist"] is True
     assert second["should_persist"] is False
     assert second["heartbeat_due"] is False
+
+
+def test_state_counters_are_reconciled_from_sqlite(tmp_path):
+    db_path = tmp_path / "memory.db"
+    with sqlite3.connect(db_path) as connection:
+        connection.execute(
+            """
+            CREATE TABLE autonomy_events (
+                id INTEGER PRIMARY KEY,
+                cycle_id TEXT,
+                created_at TEXT,
+                observation_hash TEXT,
+                decision TEXT,
+                next_actions TEXT,
+                strategy TEXT,
+                report TEXT,
+                baseline_score REAL,
+                candidate_score REAL
+            )
+            """
+        )
+        connection.executemany(
+            "INSERT INTO autonomy_events (decision) VALUES (?)",
+            [("PROMOTED",), ("REJECTED",), ("NO_CHANGE_NEEDED",)],
+        )
+
+    kernel = AutonomyKernel(
+        state_filename=tmp_path / "state.json",
+        report_filename=tmp_path / "report.json",
+        db_filename=db_path,
+    )
+
+    assert kernel.state["cycle_number"] == 3
+    assert kernel.state["total_plans"] == 3
+    assert kernel.state["successful_experiments"] == 1
+    assert kernel.state["rejected_experiments"] == 1

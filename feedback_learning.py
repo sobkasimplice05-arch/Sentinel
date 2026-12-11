@@ -51,6 +51,7 @@ class AdaptiveFeedback:
         self.report_filename = Path(report_filename)
         self._ensure_table()
         self.state = self._load_state()
+        self._sync_state_from_database()
 
     def _ensure_table(self) -> None:
         self.db_filename.parent.mkdir(parents=True, exist_ok=True)
@@ -71,6 +72,27 @@ class AdaptiveFeedback:
                 """
             )
             connection.commit()
+
+    def _sync_state_from_database(self) -> None:
+        """Aligne les compteurs JSON sur les événements réellement persistés."""
+        with sqlite3.connect(self.db_filename) as connection:
+            total_cycles = connection.execute(
+                "SELECT COUNT(*) FROM feedback_events"
+            ).fetchone()[0]
+            successful = connection.execute(
+                "SELECT COUNT(*) FROM feedback_events WHERE decision = 'PROMOTED'"
+            ).fetchone()[0]
+            rejected = connection.execute(
+                "SELECT COUNT(*) FROM feedback_events WHERE decision = 'REJECTED'"
+            ).fetchone()[0]
+        self.state["total_cycles"] = int(total_cycles)
+        self.state["successful_adaptations"] = int(successful)
+        self.state["rejected_adaptations"] = int(rejected)
+        self.state_filename.parent.mkdir(parents=True, exist_ok=True)
+        self.state_filename.write_text(
+            json.dumps(self.state, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
 
     def _load_state(self) -> dict[str, Any]:
         if not self.state_filename.exists():

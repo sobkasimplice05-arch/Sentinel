@@ -24,7 +24,16 @@ def classify_provider_status(status: str) -> str:
         return "inspect_request_contract_before_retry"
     if "CONNECTION" in normalized or "TIMEOUT" in normalized:
         return "retry_next_provider_with_bounded_attempts"
-    if normalized in {"GOOGLE", "CLOUDFLARE", "GROQ", "NVIDIA", "OLLAMA", "REPLICATE"}:
+    if normalized in {
+        "GOOGLE",
+        "CLOUDFLARE",
+        "GROQ",
+        "NVIDIA",
+        "OLLAMA",
+        "REPLICATE",
+        "GITHUB_MODELS",
+        "OPENROUTER",
+    }:
         return "response_received_validate_structure"
     return "record_unknown_provider_state"
 

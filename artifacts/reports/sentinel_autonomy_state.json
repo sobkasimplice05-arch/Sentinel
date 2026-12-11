@@ -13,7 +13,7 @@
     "evaluate_feedback",
     "self_diagnose_failures"
   ],
-  "cycle_number": 863,
+  "cycle_number": 122,
   "known_failures": [],
   "last_observation_hash": "ccfb6a1c7b73f57b4d5b61b1289bea37ba8776542f8b6e5b0985476fffa535e9",
   "next_actions": [
@@ -21,14 +21,14 @@
     "measure_source_reliability_again",
     "search_for_new_observations"
   ],
-  "rejected_experiments": 31,
+  "rejected_experiments": 6,
   "strategy": {
     "confidence": 0.95,
     "last_decision_at": "2026-12-11T01:03:41.537964+00:00",
     "last_outcome": "PROMOTED",
     "name": "evidence_driven_adaptation"
   },
-  "successful_experiments": 581,
-  "total_plans": 863,
+  "successful_experiments": 5,
+  "total_plans": 122,
   "version": 1
 }

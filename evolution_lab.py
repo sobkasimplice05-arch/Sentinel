@@ -32,6 +32,7 @@ class EvolutionLab:
             "feedback_learning.py",
             "autonomy_kernel.py",
             "provider_diagnostics.py",
+            "data_collector.py",
         }
     )
     MAX_CHANGED_FILES = 2

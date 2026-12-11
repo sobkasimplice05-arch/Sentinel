@@ -1,4 +1,5 @@
 import json
+import sqlite3
 
 from feedback_learning import AdaptiveFeedback
 
@@ -73,3 +74,37 @@ def test_policy_update_clamps_unsafe_threshold_before_learning(tmp_path):
     assert result["decision"] == "PROMOTED"
     assert result["changed"] is True
     assert result["policy_after"]["confidence_threshold"] == 0.9
+
+
+def test_state_counters_are_reconciled_from_sqlite(tmp_path):
+    db_path = tmp_path / "memory.db"
+    with sqlite3.connect(db_path) as connection:
+        connection.execute(
+            """
+            CREATE TABLE feedback_events (
+                id INTEGER PRIMARY KEY,
+                cycle_id TEXT,
+                created_at TEXT,
+                observation_hash TEXT,
+                decision TEXT,
+                baseline_score REAL,
+                candidate_score REAL,
+                hypothesis TEXT,
+                details TEXT
+            )
+            """
+        )
+        connection.executemany(
+            "INSERT INTO feedback_events (decision) VALUES (?)",
+            [("PROMOTED",), ("PROMOTED",), ("REJECTED",)],
+        )
+
+    engine = AdaptiveFeedback(
+        db_filename=db_path,
+        state_filename=tmp_path / "state.json",
+        report_filename=tmp_path / "report.json",
+    )
+
+    assert engine.state["total_cycles"] == 3
+    assert engine.state["successful_adaptations"] == 2
+    assert engine.state["rejected_adaptations"] == 1

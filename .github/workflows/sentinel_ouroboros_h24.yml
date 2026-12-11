@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  models: read
 
 concurrency:
   group: sentinel-feedback-main
@@ -21,6 +22,9 @@ jobs:
       SELF_MODIFICATION_JSON_MODE: "true"
       SELF_MODIFICATION_MAX_TARGETS_PER_CYCLE: "1"
       SELF_MODIFICATION_PROVIDER: ${{ vars.SELF_MODIFICATION_PROVIDER || 'auto' }}
+      GITHUB_TOKEN: ${{ github.token }}
+      GITHUB_MODELS_URL: ${{ vars.GITHUB_MODELS_URL || 'https://models.github.ai/inference/chat/completions' }}
+      GITHUB_MODELS_MODEL: ${{ vars.GITHUB_MODELS_MODEL || 'openai/gpt-4o-mini' }}
     steps:
       - name: 📥 Restauration du Noyau
         uses: actions/checkout@v4

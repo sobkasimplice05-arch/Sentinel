@@ -66,6 +66,7 @@ class AutonomyKernel:
         self.db_filename = Path(db_filename)
         self._ensure_table()
         self.state = self._load_state()
+        self._sync_state_from_database()
 
     def _ensure_table(self) -> None:
         self.db_filename.parent.mkdir(parents=True, exist_ok=True)
@@ -108,6 +109,24 @@ class AutonomyKernel:
             connection.execute("CREATE INDEX IF NOT EXISTS idx_baseline_score ON autonomy_events(baseline_score);")
             connection.execute("CREATE INDEX IF NOT EXISTS idx_candidate_score ON autonomy_events(candidate_score);")
             connection.commit()
+
+    def _sync_state_from_database(self) -> None:
+        """Aligne les compteurs JSON sur les événements réellement persistés."""
+        with sqlite3.connect(self.db_filename) as connection:
+            total_plans = connection.execute(
+                "SELECT COUNT(*) FROM autonomy_events"
+            ).fetchone()[0]
+            successful = connection.execute(
+                "SELECT COUNT(*) FROM autonomy_events WHERE decision = 'PROMOTED'"
+            ).fetchone()[0]
+            rejected = connection.execute(
+                "SELECT COUNT(*) FROM autonomy_events WHERE decision = 'REJECTED'"
+            ).fetchone()[0]
+        self.state["cycle_number"] = int(total_plans)
+        self.state["total_plans"] = int(total_plans)
+        self.state["successful_experiments"] = int(successful)
+        self.state["rejected_experiments"] = int(rejected)
+        self._atomic_write_json(self.state_filename, self.state)
 
     def _load_state(self) -> dict[str, Any]:
         if not self.state_filename.exists():

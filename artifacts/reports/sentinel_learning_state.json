@@ -2,9 +2,9 @@
   "version": 1,
   "last_observation_hash": "ccfb6a1c7b73f57b4d5b61b1289bea37ba8776542f8b6e5b0985476fffa535e9",
   "last_cycle_id": "cycle-20261211T010341-ccfb6a1c7b73",
-  "total_cycles": 613,
-  "successful_adaptations": 582,
-  "rejected_adaptations": 31,
+  "total_cycles": 164,
+  "successful_adaptations": 158,
+  "rejected_adaptations": 6,
   "policy": {
     "version": 583,
     "confidence_threshold": 0.5,

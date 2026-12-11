@@ -37,6 +37,16 @@ def test_parser_accepts_only_allowed_source_files(tmp_path):
     assert proposal.files == {"learning_engine.py": "print(1)"}
 
 
+def test_candidate_sanitizer_removes_fences_and_literal_escapes(tmp_path):
+    engine = SelfModificationEngine(root=tmp_path)
+
+    sanitized = engine._sanitize_candidate_content(
+        '```python\\nimport json\\nprint(\\"ok\\")\\n```'
+    )
+
+    assert sanitized == 'import json\nprint("ok")'
+
+
 def test_parser_rejects_path_escape(tmp_path):
     engine = SelfModificationEngine(root=tmp_path)
 
@@ -90,6 +100,64 @@ def test_openai_compatible_provider_extracts_message(tmp_path, monkeypatch):
 
     assert raw == '{"files":[]}'
     assert provider == "GROQ"
+
+
+def test_github_models_provider_uses_native_token(tmp_path, monkeypatch):
+    monkeypatch.setenv("SELF_MODIFICATION_PROVIDER", "github_models")
+    monkeypatch.setenv("GITHUB_TOKEN", "github-test-token")
+    monkeypatch.delenv("GITHUB_MODELS_URL", raising=False)
+
+    captured = {}
+
+    class Response:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"choices": [{"message": {"content": '{"files":[]}'}}]}
+
+    def fake_post(url, **kwargs):
+        captured["url"] = url
+        captured["headers"] = kwargs["headers"]
+        return Response()
+
+    monkeypatch.setattr("self_modification.requests.post", fake_post)
+    engine = SelfModificationEngine(root=tmp_path)
+
+    raw, provider = engine._call_provider("return json")
+
+    assert raw == '{"files":[]}'
+    assert provider == "GITHUB_MODELS"
+    assert captured["url"] == "https://models.github.ai/inference/chat/completions"
+    assert captured["headers"]["Authorization"] == "Bearer github-test-token"
+
+
+def test_auto_provider_prefers_github_token(tmp_path, monkeypatch):
+    monkeypatch.setenv("SELF_MODIFICATION_PROVIDER", "auto")
+    monkeypatch.setenv("GITHUB_TOKEN", "github-test-token")
+    monkeypatch.setenv("NVIDIA_API_KEY", "nvidia-test-key")
+
+    captured = {}
+
+    class Response:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"choices": [{"message": {"content": '{"files":[]}'}}]}
+
+    def fake_post(url, **kwargs):
+        captured["url"] = url
+        return Response()
+
+    monkeypatch.setattr("self_modification.requests.post", fake_post)
+    engine = SelfModificationEngine(root=tmp_path)
+
+    raw, provider = engine._call_provider("return json")
+
+    assert raw == '{"files":[]}'
+    assert provider == "GITHUB_MODELS"
+    assert captured["url"] == "https://models.github.ai/inference/chat/completions"
 
 
 def test_auto_provider_prefers_nvidia_key(tmp_path, monkeypatch):

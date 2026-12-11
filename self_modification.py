@@ -40,6 +40,7 @@ class SelfModificationEngine:
             "learning_engine.py",
             "feedback_learning.py",
             "autonomy_kernel.py",
+            "data_collector.py",
         }
     )
 
@@ -109,7 +110,10 @@ class SelfModificationEngine:
         truncation_note = "Le code affiché est complet." if len(source_text) < source_limit else "Le code est tronqué; retourne files=[] plutôt qu'un fichier incomplet."
         return f"""Tu es le générateur de candidats de Sentinel.
 
-Objectif : proposer au maximum deux améliorations de code limitées aux fichiers autorisés.
+Objectif : proposer une seule amélioration atomique, ciblée et testable.
+Modifie au maximum un fichier et un seul bloc/fonction, avec moins de 40 lignes
+changées. Préserve tout le reste du fichier, évite les reformats et n'écris pas
+un fichier entier lorsqu'une fonction utilitaire ou une règle de nettoyage suffit.
 Ne modifie jamais les workflows, les secrets, les permissions, les commandes système,
 les mécanismes de rollback, les tests de sécurité ou les règles d'intégrité.
 
@@ -225,6 +229,8 @@ Réponse invalide à réparer :
         self._last_provider_diagnostic = {}
         requested_provider = (os.getenv("SELF_MODIFICATION_PROVIDER") or "auto").lower()
         configured_url = os.getenv("SELF_MODIFICATION_MODEL_URL") or os.getenv("MODEL_API_URL") or os.getenv("OLLAMA_BASE_URL")
+        github_token = os.getenv("GITHUB_TOKEN")
+        openrouter_key = os.getenv("OPENROUTER_API_KEY")
         google_key = os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_GEMINI_API_KEY")
         cloudflare_token = os.getenv("CLOUDFLARE_API_TOKEN") or os.getenv("CF_API_TOKEN")
         cloudflare_account = os.getenv("CLOUDFLARE_ACCOUNT_ID") or os.getenv("CF_ACCOUNT_ID")
@@ -232,12 +238,16 @@ Réponse invalide à réparer :
         provider = requested_provider
         if provider == "auto":
             candidates: list[str] = []
+            if github_token:
+                candidates.append("github_models")
             if configured_url:
                 candidates.append("ollama" if ("/api/generate" in configured_url or "11434" in configured_url or os.getenv("OLLAMA_BASE_URL")) else "generic")
             if cloudflare_token and cloudflare_account:
                 candidates.append("cloudflare")
             if os.getenv("NVIDIA_API_KEY"):
                 candidates.append("nvidia")
+            if openrouter_key:
+                candidates.append("openrouter")
             if google_key:
                 candidates.append("google")
             if os.getenv("GROQ_API_KEY"):
@@ -259,6 +269,8 @@ Réponse invalide à réparer :
             google_key if provider in {"google", "gemini"} else
             cloudflare_token if provider in {"cloudflare", "workers_ai"} else
             replicate_token if provider == "replicate" else
+            github_token if provider == "github_models" else
+            openrouter_key if provider == "openrouter" else
             os.getenv("SELF_MODIFICATION_API_KEY") or os.getenv("MODEL_API_KEY") or
             os.getenv("GROQ_API_KEY") or os.getenv("NVIDIA_API_KEY") or os.getenv("HF_API_KEY")
         )
@@ -275,6 +287,12 @@ Réponse invalide à réparer :
         elif provider == "replicate":
             url = os.getenv("REPLICATE_API_URL") or "https://api.replicate.com/v1/predictions"
             model = os.getenv("REPLICATE_MODEL") or model
+        elif provider == "github_models":
+            url = os.getenv("GITHUB_MODELS_URL") or "https://models.github.ai/inference/chat/completions"
+            model = os.getenv("GITHUB_MODELS_MODEL") or "openai/gpt-4o-mini"
+        elif provider == "openrouter":
+            url = os.getenv("OPENROUTER_URL") or "https://openrouter.ai/api/v1/chat/completions"
+            model = os.getenv("OPENROUTER_MODEL") or "qwen/qwen2.5-coder-32b-instruct"
         elif provider == "ollama":
             url = configured_url or os.getenv("OLLAMA_BASE_URL") or "http://127.0.0.1:11434/api/generate"
             model = os.getenv("OLLAMA_MODEL") or os.getenv("SELF_MODIFICATION_MODEL") or "qwen2.5-coder:7b"
@@ -286,7 +304,10 @@ Réponse invalide à réparer :
             model = os.getenv("SELF_MODIFICATION_MODEL") or "qwen/qwen3-coder-480b-a35b-instruct"
         elif not url and token:
             url = f"https://api-inference.huggingface.co/models/{model}"
-        if not url or (provider in {"google", "gemini", "replicate"} and not token) or (provider in {"cloudflare", "workers_ai"} and not token):
+        if not url or (
+            provider in {"google", "gemini", "replicate", "github_models", "openrouter"}
+            and not token
+        ) or (provider in {"cloudflare", "workers_ai"} and not token):
             return None, "MODEL_UNAVAILABLE"
 
         headers = {"Content-Type": "application/json"}
@@ -513,6 +534,23 @@ Réponse invalide à réparer :
         hypothesis = str(payload.get("hypothesis", "hypothèse non fournie"))[:1000]
         expected_gain = str(payload.get("expected_gain", "gain non fourni"))[:1000]
         return PatchProposal(hypothesis=hypothesis, files=files, expected_gain=expected_gain)
+
+    @staticmethod
+    def _sanitize_candidate_content(content: str) -> str:
+        """Nettoie les réponses sérialisées avant toute écriture dans le bac à sable."""
+        text = content.strip()
+        text = (
+            text.replace("\\n", "\n")
+            .replace("\\t", "\t")
+            .replace('\\"', '"')
+            .replace("\\\\", "\\")
+        )
+        lines = text.splitlines()
+        if lines and lines[0].strip().startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        return "\n".join(lines)
 
     def _validate_structure(self, proposal: PatchProposal) -> tuple[bool, str]:
         if not proposal.files:
@@ -789,6 +827,15 @@ Réponse invalide à réparer :
                 self._write_report(report)
                 return report
             baseline_score = float(baseline_benchmark["score"])
+            sanitized_files = {
+                path: self._sanitize_candidate_content(content)
+                for path, content in proposal.files.items()
+            }
+            proposal = PatchProposal(
+                hypothesis=proposal.hypothesis,
+                files=sanitized_files,
+                expected_gain=proposal.expected_gain,
+            )
             with tempfile.TemporaryDirectory(prefix="sentinel-candidate-") as directory:
                 candidate_root = Path(directory)
                 shutil.copytree(self.root, candidate_root, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".git", "__pycache__", ".pytest_cache"))

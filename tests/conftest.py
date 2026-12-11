@@ -17,6 +17,7 @@ def mock_requests_post(monkeypatch):
     Cette fixture s'applique automatiquement à tous les tests et renvoie
     une réponse déterministe adaptée aux attentes de LLMOrchestrator.
     """
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
     def _fake_post(url, json=None, timeout=None, **kwargs):
         prompt = (json or {}).get("prompt", "")
         # Réponse déterministe utilisée par les tests
