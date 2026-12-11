@@ -10,6 +10,10 @@ on:
 jobs:
   test-suite:
     runs-on: ubuntu-latest
+    env:
+      SENTINEL_DISCORD_WEBHOOK: ${{ secrets.SENTINEL_DISCORD_WEBHOOK }}
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      WEBTOON: ${{ secrets.WEBTOON }}
     permissions:
       contents: read
       actions: read
@@ -30,3 +34,7 @@ jobs:
 
       - name: 🚀 Exécution des Tests
         run: pytest
+
+      - name: 🔔 Vérification réelle de la notification Discord
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: python notifier.py
