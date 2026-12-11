@@ -32,6 +32,27 @@ class SentinelNotifier:
                               f.write(f"[{timestamp}] {message}\n")
                     return False
 
+          def notify_proposal(
+                    self,
+                    *,
+                    proposal_id,
+                    skill,
+                    files,
+                    baseline_score,
+                    candidate_score,
+                    repair_attempts,
+          ):
+                    message = (
+                              "Nouvelle proposition d'auto-évolution en attente d'approbation.\n"
+                              f"ID: `{proposal_id}`\n"
+                              f"Compétence: {skill}\n"
+                              f"Fichiers: {', '.join(files)}\n"
+                              f"Score: {baseline_score:.6f} -> {candidate_score:.6f}\n"
+                              f"Réparations effectuées: {repair_attempts}\n"
+                              f"Commande: `python approve_proposal.py {proposal_id}`"
+                    )
+                    return self.send_alert(message)
+
 if __name__ == "__main__":
           notifier = SentinelNotifier()
           notifier.send_alert(" Liaison mobile Discord opérationnelle !")

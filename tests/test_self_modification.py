@@ -47,6 +47,83 @@ def test_candidate_sanitizer_removes_fences_and_literal_escapes(tmp_path):
     assert sanitized == 'import json\nprint("ok")'
 
 
+def test_repair_loop_switches_provider_and_stops_after_success(tmp_path, monkeypatch):
+    engine = SelfModificationEngine(root=tmp_path)
+    proposal = engine._parse_proposal(
+        '{"hypothesis":"repair","expected_gain":"pass","files":'
+        '[{"path":"learning_engine.py","content":"def f():\\n    return 1"}]}'
+    )
+    calls = []
+
+    def fake_provider(prompt, **kwargs):
+        calls.append((prompt, kwargs))
+        return (
+            '{"hypothesis":"fixed","expected_gain":"pass","files":'
+            '[{"path":"learning_engine.py","content":"def f():\\n    return 2"}]}',
+            "OPENROUTER",
+        )
+
+    monkeypatch.setattr(engine, "_call_provider", fake_provider)
+    monkeypatch.setattr(
+        engine,
+        "_run_candidate_tests",
+        lambda *args, **kwargs: (
+            True,
+            {
+                "compile_returncode": 0,
+                "test_returncode": 0,
+                "benchmark_returncode": 0,
+                "benchmark_score": 0.9,
+            },
+        ),
+    )
+
+    repaired, details, score, repairs = engine._repair_candidate(
+        proposal=proposal,
+        candidate_root=tmp_path,
+        baseline_score=0.8,
+        test_details={
+            "compile_returncode": 1,
+            "test_returncode": 1,
+            "compile_output": "SyntaxError",
+            "test_output": "failed",
+        },
+        current_provider="GITHUB_MODELS",
+    )
+
+    assert repaired.hypothesis == "fixed"
+    assert details["benchmark_score"] == 0.9
+    assert score == 0.9
+    assert len(repairs) == 1
+    assert repairs[0]["provider"] == "OPENROUTER"
+    assert calls[0][1]["excluded_providers"] == {"GITHUB_MODELS"}
+
+
+def test_parser_accepts_new_skill_and_matching_test(tmp_path):
+    engine = SelfModificationEngine(root=tmp_path)
+    proposal = engine._parse_proposal(
+        '{"hypothesis":"new skill","expected_gain":"test","files":['
+        '{"path":"src/skills/cleanup.py","content":"def clean(x):\\n    return x"},'
+        '{"path":"tests/skills/test_cleanup.py","content":"from src.skills.cleanup import clean\\n"}]}'
+    )
+
+    assert set(proposal.files) == {"src/skills/cleanup.py", "tests/skills/test_cleanup.py"}
+
+
+def test_parser_rejects_new_skill_without_matching_test(tmp_path):
+    engine = SelfModificationEngine(root=tmp_path)
+
+    try:
+        engine._parse_proposal(
+            '{"hypothesis":"new skill","expected_gain":"test","files":'
+            '[{"path":"src/skills/cleanup.py","content":"def clean(x):\\n    return x"}]}'
+        )
+    except ValueError as error:
+        assert "test correspondant" in str(error)
+    else:
+        raise AssertionError("skill without test should be rejected")
+
+
 def test_parser_rejects_path_escape(tmp_path):
     engine = SelfModificationEngine(root=tmp_path)
 

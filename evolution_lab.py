@@ -165,6 +165,21 @@ class EvolutionLab:
             return []
         return sorted({str(item) for item in value if isinstance(item, str) and item})
 
+    @classmethod
+    def _allowed_change(cls, path: str) -> bool:
+        relative = Path(path)
+        if relative.is_absolute() or ".." in relative.parts:
+            return False
+        if path in cls.CODE_ALLOWED_FILES:
+            return True
+        return (
+            path.startswith("src/skills/")
+            and path.endswith(".py")
+            or path.startswith("tests/skills/")
+            and path.startswith("tests/skills/test_")
+            and path.endswith(".py")
+        )
+
     @staticmethod
     def _tests_passed(report: Mapping[str, Any]) -> bool:
         tests = report.get("tests")
@@ -524,6 +539,7 @@ class EvolutionLab:
             and candidate_score > baseline_score
         )
         rejection_reason = report.get("reason") or report.get("rejection_reason")
+        score_components = report.get("score_components")
         decision = original_decision
         coverage = report.get("coverage") if isinstance(report.get("coverage"), Mapping) else self.coverage_manifest(changed_files or None)
 
@@ -545,8 +561,21 @@ class EvolutionLab:
                 decision = "REJECTED_INCOMPLETE_COVERAGE"
                 rejection_reason = "promotion annoncée avec couverture de revue incomplète"
 
+        if code_candidate and original_decision == "PENDING_APPROVAL":
+            unauthorized = [path for path in changed_files if not self._allowed_change(path)]
+            if not changed_files:
+                decision = "REJECTED_NO_DIFF"
+                rejection_reason = "proposition sans diff"
+            elif len(changed_files) > self.MAX_CHANGED_FILES or unauthorized:
+                decision = "REJECTED_FORBIDDEN_DIFF"
+                rejection_reason = "diff hors périmètre ou trop volumineux"
+            else:
+                decision = "PENDING_APPROVAL"
+                rejection_reason = None
+
         if code_candidate and original_decision not in {"PROMOTED", "ALREADY_LEARNED"} and not rejection_reason:
-            rejection_reason = "candidat non promu"
+            if original_decision != "PENDING_APPROVAL":
+                rejection_reason = "candidat non promu"
 
         evidence = {
             "original_decision": original_decision,
@@ -555,6 +584,7 @@ class EvolutionLab:
             "changed_files": changed_files,
             "coverage": dict(coverage),
             "report": dict(report),
+            "score_components": dict(score_components) if isinstance(score_components, Mapping) else {},
         }
         with sqlite3.connect(self.db_filename) as connection:
             connection.execute(

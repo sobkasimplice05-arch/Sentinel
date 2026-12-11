@@ -23,6 +23,8 @@ from typing import Any
 import requests
 
 from artifact_paths import report_path
+from notifier import SentinelNotifier
+from proposal_manager import ProposalStore
 
 
 @dataclass(frozen=True)
@@ -75,6 +77,12 @@ class SelfModificationEngine:
         )
         self.cooldown_seconds = max(60, int(os.getenv("SELF_MODIFICATION_COOLDOWN_SECONDS", "1800")))
         self._last_provider_diagnostic: dict[str, Any] = {}
+        self.backlog_filename = (
+            report_path("EVOLUTION_BACKLOG.json")
+            if self.root == Path(".").resolve()
+            else self.root / "EVOLUTION_BACKLOG.json"
+        )
+        self.proposal_store = ProposalStore(self.root)
 
     @staticmethod
     def _now() -> str:
@@ -100,6 +108,7 @@ class SelfModificationEngine:
         *,
         target_file: str | None = None,
         compact: bool = False,
+        backlog: Mapping[str, Any] | None = None,
     ) -> str:
         selected = {target_file: sources[target_file]} if target_file and target_file in sources else dict(sources)
         source_text = "\n\n".join(f"### FILE: {name}\n{content}" for name, content in selected.items())
@@ -132,6 +141,9 @@ Dernier feedback :
 État stratégique :
 {json.dumps(dict(autonomy), ensure_ascii=False, separators=(",", ":"))[:autonomy_limit]}
 
+Curiosité dirigée et erreurs à éviter :
+{json.dumps(dict(backlog or {}), ensure_ascii=False, separators=(",", ":"))[:1400]}
+
 Fichier cible : {target_file or 'sélectionner un fichier autorisé'}
 Fichiers autorisés : {sorted(self.allowed_files)}
 
@@ -162,6 +174,33 @@ Réponse invalide à réparer :
             return {str(key): float(value) for key, value in payload.items()}
         except (OSError, ValueError, TypeError):
             return {}
+
+    def _load_backlog(self) -> dict[str, Any]:
+        try:
+            payload = json.loads(self.backlog_filename.read_text(encoding="utf-8"))
+            return payload if isinstance(payload, dict) else {}
+        except (OSError, ValueError, TypeError):
+            return {}
+
+    def _record_backlog(self, *, category: str, reason: str, evidence: Mapping[str, Any]) -> None:
+        backlog = self._load_backlog()
+        entries = backlog.get("entries", [])
+        if not isinstance(entries, list):
+            entries = []
+        entries.append(
+            {
+                "created_at": self._now(),
+                "category": category,
+                "reason": str(reason)[:1000],
+                "evidence": dict(evidence),
+            }
+        )
+        backlog["entries"] = entries[-100:]
+        self.backlog_filename.parent.mkdir(parents=True, exist_ok=True)
+        self.backlog_filename.write_text(
+            json.dumps(backlog, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
 
     def _save_cooldowns(self, cooldowns: Mapping[str, float]) -> None:
         self.cooldown_filename.write_text(
@@ -224,10 +263,17 @@ Réponse invalide à réparer :
             response.raise_for_status()
             return response
 
-    def _call_provider(self, prompt: str, *, output_tokens: int | None = None) -> tuple[str | None, str]:
+    def _call_provider(
+        self,
+        prompt: str,
+        *,
+        output_tokens: int | None = None,
+        excluded_providers: set[str] | frozenset[str] | None = None,
+    ) -> tuple[str | None, str]:
         output_tokens = output_tokens or self.default_output_tokens
         self._last_provider_diagnostic = {}
         requested_provider = (os.getenv("SELF_MODIFICATION_PROVIDER") or "auto").lower()
+        excluded = {str(item).lower() for item in (excluded_providers or set())}
         configured_url = os.getenv("SELF_MODIFICATION_MODEL_URL") or os.getenv("MODEL_API_URL") or os.getenv("OLLAMA_BASE_URL")
         github_token = os.getenv("GITHUB_TOKEN")
         openrouter_key = os.getenv("OPENROUTER_API_KEY")
@@ -236,6 +282,8 @@ Réponse invalide à réparer :
         cloudflare_account = os.getenv("CLOUDFLARE_ACCOUNT_ID") or os.getenv("CF_ACCOUNT_ID")
         replicate_token = os.getenv("REPLICATE_API_TOKEN") or os.getenv("REPLICATE_API_KEY")
         provider = requested_provider
+        if provider in excluded:
+            provider = "auto"
         if provider == "auto":
             candidates: list[str] = []
             if github_token:
@@ -258,7 +306,14 @@ Réponse invalide à réparer :
                 candidates.append("generic")
             if os.getenv("HF_API_KEY"):
                 candidates.append("huggingface")
-            provider = next((item for item in dict.fromkeys(candidates) if not self._provider_on_cooldown(item)), "")
+            provider = next(
+                (
+                    item
+                    for item in dict.fromkeys(candidates)
+                    if item not in excluded and not self._provider_on_cooldown(item)
+                ),
+                "",
+            )
             if not provider:
                 return None, "PROVIDER_COOLDOWN:all"
         elif self._provider_on_cooldown(provider):
@@ -526,11 +581,44 @@ Réponse invalide à réparer :
             content = entry.get("content")
             if not isinstance(path, str) or not isinstance(content, str):
                 raise TypeError("path/content invalides")
-            if path not in self.allowed_files or Path(path).is_absolute() or ".." in Path(path).parts:
+            is_existing = path in self.allowed_files
+            is_skill = (
+                path.startswith("src/skills/")
+                and path.endswith(".py")
+                and not path.startswith("src/skills/../")
+            )
+            is_skill_test = (
+                path.startswith("tests/skills/test_")
+                and path.endswith(".py")
+            )
+            if (
+                not (is_existing or is_skill or is_skill_test)
+                or Path(path).is_absolute()
+                or ".." in Path(path).parts
+            ):
                 raise ValueError(f"fichier non autorisé: {path}")
             if len(content.encode("utf-8")) > self.max_file_bytes:
                 raise ValueError(f"fichier trop volumineux: {path}")
             files[path] = content
+        skill_modules = {
+            path
+            for path in files
+            if path.startswith("src/skills/") and path.endswith(".py")
+        }
+        skill_tests = {
+            path
+            for path in files
+            if path.startswith("tests/skills/test_") and path.endswith(".py")
+        }
+        if skill_modules:
+            expected_tests = {
+                f"tests/skills/test_{Path(path).stem}.py"
+                for path in skill_modules
+            }
+            if skill_tests != expected_tests:
+                raise ValueError("nouveau skill exige son test correspondant")
+        if skill_tests and not skill_modules:
+            raise ValueError("test de skill sans module correspondant")
         hypothesis = str(payload.get("hypothesis", "hypothèse non fournie"))[:1000]
         expected_gain = str(payload.get("expected_gain", "gain non fourni"))[:1000]
         return PatchProposal(hypothesis=hypothesis, files=files, expected_gain=expected_gain)
@@ -551,6 +639,96 @@ Réponse invalide à réparer :
         if lines and lines[-1].strip() == "```":
             lines = lines[:-1]
         return "\n".join(lines)
+
+    @staticmethod
+    def _build_repair_prompt(
+        proposal: PatchProposal,
+        test_details: Mapping[str, Any],
+        attempt: int,
+    ) -> str:
+        error_output = "\n".join(
+            str(test_details.get(name, ""))
+            for name in ("compile_output", "test_output", "benchmark_output")
+            if test_details.get(name)
+        )
+        return f"""Tu es le modèle de réparation collaborative de Sentinel.
+
+Tentative de réparation {attempt}/3.
+Voici le code proposé et l'erreur exacte obtenue dans le bac à sable.
+Explique la cause puis retourne uniquement un JSON valide avec la même forme
+{{"hypothesis":"...", "expected_gain":"...", "files":[{{"path":"...", "content":"..."}}]}}.
+Corrige uniquement les erreurs observées, sans modifier les workflows, secrets,
+permissions, mécanismes de rollback ou commandes système dangereuses.
+
+CODE PROPOSÉ:
+{json.dumps(proposal.files, ensure_ascii=False)[:18000]}
+
+ERREUR EXACTE:
+{error_output[-12000:]}
+"""
+
+    def _repair_candidate(
+        self,
+        *,
+        proposal: PatchProposal,
+        candidate_root: Path,
+        baseline_score: float,
+        test_details: Mapping[str, Any],
+        current_provider: str,
+    ) -> tuple[PatchProposal, dict[str, Any], float, list[dict[str, Any]]]:
+        """Tente jusqu'à trois corrections via des fournisseurs alternatifs."""
+        repairs: list[dict[str, Any]] = []
+        current = proposal
+        details = dict(test_details)
+        score = self._score(details, current)
+        for attempt in range(1, 4):
+            prompt = self._build_repair_prompt(current, details, attempt)
+            raw, provider = self._call_provider(
+                prompt,
+                output_tokens=min(2048, self.default_output_tokens),
+                excluded_providers={current_provider},
+            )
+            repair: dict[str, Any] = {
+                "attempt": attempt,
+                "provider": provider,
+            }
+            if raw is None:
+                repair["error"] = provider
+                repairs.append(repair)
+                continue
+            try:
+                repaired = self._parse_proposal(raw)
+                valid, reason = self._validate_structure(repaired)
+                if not valid:
+                    repair["error"] = reason
+                    repairs.append(repair)
+                    continue
+                sanitized = {
+                    path: self._sanitize_candidate_content(content)
+                    for path, content in repaired.files.items()
+                }
+                current = PatchProposal(
+                    hypothesis=repaired.hypothesis,
+                    files=sanitized,
+                    expected_gain=repaired.expected_gain,
+                )
+                for path, content in current.files.items():
+                    destination = candidate_root / path
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    destination.write_text(content, encoding="utf-8")
+                passed, details = self._run_candidate_tests(candidate_root, current.files)
+                score = self._score(details, current)
+                details["baseline_benchmark_score"] = baseline_score
+                details["measured_gain"] = round(score - baseline_score, 6)
+                repair["passed"] = passed
+                repair["candidate_score"] = score
+                repairs.append(repair)
+                if passed and score > baseline_score:
+                    break
+            except (ValueError, TypeError, OSError, subprocess.SubprocessError) as exc:
+                repair["error"] = str(exc)[:1000]
+                repairs.append(repair)
+        return current, details, score, repairs
 
     def _validate_structure(self, proposal: PatchProposal) -> tuple[bool, str]:
         if not proposal.files:
@@ -613,8 +791,11 @@ Réponse invalide à réparer :
             timeout=60,
             check=False,
         )
+        test_targets = ["tests/test_feedback_learning.py", "tests/test_autonomy_kernel.py"]
+        if (candidate_root / "tests" / "skills").is_dir():
+            test_targets.append("tests/skills")
         test_result = subprocess.run(
-            [sys.executable, "-m", "pytest", "-q", "tests/test_feedback_learning.py", "tests/test_autonomy_kernel.py"],
+            [sys.executable, "-m", "pytest", "-q", *test_targets],
             cwd=candidate_root,
             capture_output=True,
             text=True,
@@ -663,6 +844,7 @@ Réponse invalide à réparer :
             return report
 
         sources = self._read_sources()
+        backlog = self._load_backlog()
         attempts: list[dict[str, Any]] = []
         proposal: PatchProposal | None = None
         provider = "MODEL_UNAVAILABLE"
@@ -678,6 +860,7 @@ Réponse invalide à réparer :
                     autonomy,
                     target_file=target_file,
                     compact=compact,
+                    backlog=backlog,
                 )
                 raw, provider = self._call_provider(prompt, output_tokens=output_tokens)
                 attempt = {
@@ -836,6 +1019,7 @@ Réponse invalide à réparer :
                 files=sanitized_files,
                 expected_gain=proposal.expected_gain,
             )
+            repair_attempts: list[dict[str, Any]] = []
             with tempfile.TemporaryDirectory(prefix="sentinel-candidate-") as directory:
                 candidate_root = Path(directory)
                 shutil.copytree(self.root, candidate_root, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".git", "__pycache__", ".pytest_cache"))
@@ -847,8 +1031,48 @@ Réponse invalide à réparer :
                 score = self._score(test_details, proposal)
                 test_details["baseline_benchmark_score"] = baseline_score
                 test_details["measured_gain"] = round(score - baseline_score, 6)
+                if not passed:
+                    proposal, test_details, score, repair_attempts = self._repair_candidate(
+                        proposal=proposal,
+                        candidate_root=candidate_root,
+                        baseline_score=baseline_score,
+                        test_details=test_details,
+                        current_provider=provider,
+                    )
+                    passed = (
+                        test_details.get("compile_returncode") == 0
+                        and test_details.get("test_returncode") == 0
+                        and test_details.get("benchmark_returncode") == 0
+                    )
 
             if not passed or score <= baseline_score:
+                reason = "AUTO_REPAIR_EXHAUSTED" if repair_attempts else "NO_MEASURABLE_GAIN"
+                error_output = "\n".join(
+                    str(test_details.get(name, ""))
+                    for name in ("compile_output", "test_output", "benchmark_output")
+                    if test_details.get(name)
+                )
+                self.proposal_store.record_failure(
+                    cycle_id=cycle_id,
+                    reason=reason,
+                    error_output=error_output,
+                    repair_attempts=len(repair_attempts),
+                    report={
+                        "decision": "REJECTED",
+                        "baseline_score": baseline_score,
+                        "candidate_score": score,
+                        "repair_attempts": repair_attempts,
+                    },
+                )
+                self._record_backlog(
+                    category="failed_candidate",
+                    reason=reason,
+                    evidence={
+                        "baseline_score": baseline_score,
+                        "candidate_score": score,
+                        "repair_attempts": len(repair_attempts),
+                    },
+                )
                 report = {
                     "cycle_id": cycle_id,
                     "decision": "REJECTED",
@@ -860,16 +1084,37 @@ Réponse invalide à réparer :
                     "target_file": selected_target,
                     "attempts": attempts,
                     "tests": test_details,
+                    "repair_attempts": repair_attempts,
                     "created_at": self._now(),
                 }
                 self._write_report(report)
                 return report
 
-            for path, content in proposal.files.items():
-                (self.root / path).write_text(content, encoding="utf-8")
+            proposal_metadata = self.proposal_store.create_proposal(
+                cycle_id=cycle_id,
+                baseline_score=baseline_score,
+                candidate_score=score,
+                repair_attempts=len(repair_attempts),
+                files=proposal.files,
+                report={
+                    "hypothesis": proposal.hypothesis,
+                    "expected_gain": proposal.expected_gain,
+                    "provider": provider,
+                    "tests": test_details,
+                },
+            )
+            proposal_id = proposal_metadata["proposal_id"]
+            SentinelNotifier().notify_proposal(
+                proposal_id=proposal_id,
+                skill=proposal.hypothesis,
+                files=sorted(proposal.files),
+                baseline_score=baseline_score,
+                candidate_score=score,
+                repair_attempts=len(repair_attempts),
+            )
             report = {
                 "cycle_id": cycle_id,
-                "decision": "PROMOTED",
+                "decision": "PENDING_APPROVAL",
                 "provider": provider,
                 "hypothesis": proposal.hypothesis,
                 "expected_gain": proposal.expected_gain,
@@ -879,6 +1124,8 @@ Réponse invalide à réparer :
                 "target_file": selected_target,
                 "attempts": attempts,
                 "tests": test_details,
+                "repair_attempts": repair_attempts,
+                "proposal_id": proposal_id,
                 "created_at": self._now(),
             }
             self._write_report(report)

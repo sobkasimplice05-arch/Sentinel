@@ -212,3 +212,24 @@ def test_code_promotion_rejects_incomplete_review_coverage(tmp_path):
     )
     assert result["decision"] == "REJECTED_INCOMPLETE_COVERAGE"
     assert result["code_promotion_verified"] is False
+
+
+def test_pending_approval_is_recorded_without_direct_promotion(tmp_path):
+    lab = EvolutionLab(tmp_path / "memory.db", tmp_path / "report.json")
+
+    result = lab.record_experiment(
+        cycle_id="cycle-proposal",
+        observation_hash="obs-proposal",
+        kind="self_modification",
+        report={
+            "decision": "PENDING_APPROVAL",
+            "baseline_score": 0.7,
+            "candidate_score": 0.82,
+            "changed_files": ["src/skills/cleanup.py", "tests/skills/test_cleanup.py"],
+            "tests": {"compile_returncode": 0, "test_returncode": 0},
+        },
+    )
+
+    assert result["decision"] == "PENDING_APPROVAL"
+    assert result["code_promotion_verified"] is False
+    assert result["measurable_gain"] is True

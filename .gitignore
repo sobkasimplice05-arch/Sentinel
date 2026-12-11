@@ -15,3 +15,7 @@ monitor_sentinel.sh
 artifacts/logs/*.log
 artifacts/reports/*.json
 artifacts/reports/*.md
+artifacts/proposals/
+.coverage
+coverage.json
+htmlcov/
