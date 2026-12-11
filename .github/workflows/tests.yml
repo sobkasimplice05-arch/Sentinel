@@ -26,7 +26,7 @@ jobs:
           python-version: '3.12'
 
       - name: 📦 Installation des dépendances cyber
-        run: pip install requests loguru pytest -q
+        run: pip install requests loguru pytest pytest-cov -q
 
       - name: 🚀 Exécution des Tests
         run: pytest
