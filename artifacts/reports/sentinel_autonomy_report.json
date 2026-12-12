@@ -1,17 +1,16 @@
 {
-  "baseline_score": 0.889519,
-  "candidate_score": 0.889519,
-  "created_at": "2026-12-11T14:07:24.922982+00:00",
-  "cycle_id": "cycle-20261211T140724-0095dd7eb4ca",
-  "decision": "PROMOTED",
+  "baseline_score": 0.789519,
+  "candidate_score": 0.789519,
+  "created_at": "2026-12-12T07:26:36.493636+00:00",
+  "cycle_id": "cycle-20261212T072636-0095dd7eb4ca",
+  "decision": "NO_CHANGE_NEEDED",
   "feedback": {
-    "baseline_score": 0.889519,
-    "candidate_score": 0.889519,
-    "changed": true,
-    "created_at": "2026-12-11T14:07:24.922711+00:00",
-    "cycle_id": "cycle-20261211T140724-0095dd7eb4ca",
-    "decision": "PROMOTED",
-    "hypothesis": "Ajuster la fiabilité des sources selon la fraîcheur observée et adapter le seuil selon la couverture des sources.",
+    "baseline_score": 0.789519,
+    "candidate_score": 0.789519,
+    "changed": false,
+    "created_at": "2026-12-12T07:26:36.493203+00:00",
+    "cycle_id": "cycle-20261212T072636-0095dd7eb4ca",
+    "decision": "NO_CHANGE_NEEDED",
     "observation_hash": "0095dd7eb4cae7ce8792350b941d5899425e2857235537ed5f14a2cb99b0b242",
     "policy": {
       "confidence_threshold": 0.5,
@@ -439,7 +438,6 @@
       "confidence_threshold": 0.5,
       "minimum_sources": 1,
       "observation_history": [
-        "83b92f633be8bcc456cd50454acb4dc94a81c9b6aa1dcb3fe4537309b0f1d56c",
         "60caa005c4fb59a81e49202ecf55afd1bca1ba4501f1bed8ea8f83ae2b11b854",
         "83b92f633be8bcc456cd50454acb4dc94a81c9b6aa1dcb3fe4537309b0f1d56c",
         "f72dfa13149884a84420be395e4fc36caf08cd012fc74dd41aee4a6284e22b05",
@@ -638,26 +636,26 @@
         "23c21c9887c6374df41dc098cf7b912467ad6e3af54ddc17fb6c0b1b02bb1209",
         "ccfb6a1c7b73f57b4d5b61b1289bea37ba8776542f8b6e5b0985476fffa535e9",
         "a61e513b3d6570d18c44ecacb78786057dcaf429d87495277c82af3b7d16b759",
-        "ccfb6a1c7b73f57b4d5b61b1289bea37ba8776542f8b6e5b0985476fffa535e9"
+        "ccfb6a1c7b73f57b4d5b61b1289bea37ba8776542f8b6e5b0985476fffa535e9",
+        "0095dd7eb4cae7ce8792350b941d5899425e2857235537ed5f14a2cb99b0b242"
       ],
       "source_reliability": {
         "arxiv": 0.899998,
         "github": 0.899998
       },
-      "version": 583
+      "version": 584
     },
-    "reason": "adaptation validée par la baseline"
+    "reason": "observation déjà traitée; aucune nouvelle preuve"
   },
   "next_actions": [
-    "reuse_promoted_policy_next_cycle",
-    "measure_source_reliability_again",
-    "search_for_new_observations"
+    "wait_for_novel_observation",
+    "maintain_current_policy"
   ],
   "observation_hash": "0095dd7eb4cae7ce8792350b941d5899425e2857235537ed5f14a2cb99b0b242",
   "strategy": {
     "confidence": 0.95,
-    "last_decision_at": "2026-12-11T14:07:24.922979+00:00",
-    "last_outcome": "PROMOTED",
+    "last_decision_at": "2026-12-12T07:26:36.493630+00:00",
+    "last_outcome": "NO_CHANGE_NEEDED",
     "name": "evidence_driven_adaptation"
   }
 }
