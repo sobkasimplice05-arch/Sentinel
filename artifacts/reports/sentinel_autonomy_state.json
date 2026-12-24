@@ -23,7 +23,7 @@
   "rejected_experiments": 6,
   "strategy": {
     "confidence": 0.95,
-    "last_decision_at": "2026-12-24T07:08:13.423469+00:00",
+    "last_decision_at": "2026-12-24T15:29:42.927782+00:00",
     "last_outcome": "NO_CHANGE_NEEDED",
     "name": "evidence_driven_adaptation"
   },
